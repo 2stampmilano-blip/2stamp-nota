@@ -1,0 +1,13 @@
+{
+  "name": "Blocco note 2Stamp",
+  "short_name": "Note",
+  "description": "Blocco note privato di 2Stamp",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1e1f22",
+  "theme_color": "#1e1f22",
+  "icons": [
+    { "src": "/icon.jpg", "sizes": "192x192 512x512", "type": "image/jpeg" }
+  ]
+}
