@@ -190,13 +190,27 @@ session_name('note_' . substr(hash('sha256', $token), 0, 12));
 session_start();
 
 $hasPassword = !empty($cfg['password_hash']);
-$loggedIn = !$hasPassword || !empty($_SESSION['ok']);
+$loginCookieOk = isset($_COOKIE['note_login']) && is_string($_COOKIE['note_login'])
+    && !empty($cfg['login_key']) && hash_equals($cfg['login_key'], $_COOKIE['note_login']);
+$loggedIn = !$hasPassword || !empty($_SESSION['ok']) || $loginCookieOk;
 
 if ($hasPassword && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['login'] ?? '') === '1') {
     if (password_verify((string)($_POST['password'] ?? ''), $cfg['password_hash'])) {
         session_regenerate_id(true);
         $_SESSION['ok'] = true;
         $loggedIn = true;
+        // "Ricordami" per un anno: chiave segreta in config + cookie dedicato.
+        if (empty($cfg['login_key'])) {
+            $cfg['login_key'] = rand_token(32);
+            jwrite(CONFIG_FILE, $cfg);
+        }
+        setcookie('note_login', $cfg['login_key'], [
+            'expires'  => time() + 31536000,
+            'path'     => '/',
+            'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
     } else {
         $loginError = true;
     }
