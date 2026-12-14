@@ -97,8 +97,10 @@ function get_config(): array {
 }
 
 function current_token(): ?string {
-    if (!isset($_GET['t']) || !is_string($_GET['t'])) return null;
-    return $_GET['t'];
+    if (isset($_GET['t']) && is_string($_GET['t']) && $_GET['t'] !== '') return $_GET['t'];
+    // App installata (PWA): l'accesso riparte dal cookie salvato al primo ingresso col link segreto.
+    if (isset($_COOKIE['note_token']) && is_string($_COOKIE['note_token']) && $_COOKIE['note_token'] !== '') return $_COOKIE['note_token'];
+    return null;
 }
 
 /* ------------------------ FASE 1: SETUP INIZIALE ------------------------ */
@@ -165,6 +167,24 @@ if (empty($cfg['token']) || $token === null || !hash_equals($cfg['token'], $toke
     echo 'Not Found';
     exit;
 }
+
+if (!isset($_GET['t'])) {
+    // Accesso dal cookie (icona dell'app installata): riporta il token nell'URL,
+    // così il JavaScript di autosave continua a funzionare senza modifiche.
+    $q = $_GET;
+    $q['t'] = $token;
+    header('Location: ?' . http_build_query($q));
+    exit;
+}
+
+// Ricorda l'accesso per un anno: serve all'app installata per riaprire la nota.
+setcookie('note_token', $token, [
+    'expires'  => time() + 31536000,
+    'path'     => '/',
+    'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
 
 session_name('note_' . substr(hash('sha256', $token), 0, 12));
 session_start();
@@ -267,6 +287,15 @@ header('Content-Type: text/html; charset=utf-8');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>Blocco note</title>
+<meta name="theme-color" content="#1e1f22">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/jpeg" href="/icon.jpg">
+<link rel="apple-touch-icon" href="/icon.jpg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Note">
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }); }</script>
 <style>
   :root { --bg:#1e1f22; --fg:#e6e6e6; --accent:#7aa2f7; --muted:#8a8f98; }
   * { box-sizing: border-box; }
