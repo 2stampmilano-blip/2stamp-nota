@@ -266,12 +266,28 @@ if (isset($_GET['history'])) {
     $snaps = is_dir(SNAPSHOTS_DIR) ? (glob(SNAPSHOTS_DIR . '/nota-*.txt') ?: []) : [];
     usort($snaps, fn($a, $b) => filemtime($b) <=> filemtime($a));
 
+    // Visualizzazione di una copia: ?history=1&view=nota-....txt
+    if (isset($_GET['view']) && is_string($_GET['view'])) {
+        $vname = (string)$_GET['view'];
+        if (preg_match('/^nota-\d{8}-\d{6}\.txt$/', $vname) && is_file(SNAPSHOTS_DIR . '/' . $vname)) {
+            $vtxt = (string)file_get_contents(SNAPSHOTS_DIR . '/' . $vname);
+            $vdt = date('d/m/Y H:i', filemtime(SNAPSHOTS_DIR . '/' . $vname));
+            $vsize = max(1, (int)round(strlen($vtxt) / 1024 * 10) / 10);
+            header('Content-Type: text/html; charset=utf-8');
+            echo '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Copia del ' . htmlspecialchars($vdt) . '</title></head><body style="font-family:system-ui;max-width:36rem;margin:2rem auto;padding:0 1rem;background:#1e1f22;color:#e6e6e6"><h1 style="font-size:1.2rem">Copia del ' . htmlspecialchars($vdt) . ' <small style="color:#8a8f98;font-weight:normal">(' . $vsize . ' KB)</small></h1><p><form method="post" action="?history=1&amp;t=' . urlencode($token) . '" style="margin:0 0 1rem"><input type="hidden" name="restore" value="' . htmlspecialchars($vname) . '"><button style="padding:.3rem .8rem;font-size:.85rem" onclick="return confirm(\'Ripristinare questa copia? Lo stato attuale verrà comunque salvato come nuova copia.\')">Ripristina questa copia</button></form></p><pre style="white-space:pre-wrap;word-wrap:break-word;background:#26272b;border:1px solid #2c2e33;border-radius:.5rem;padding:1rem;max-height:65vh;overflow:auto;font:.85rem/1.5 ui-monospace,Menlo,Consolas,monospace">' . htmlspecialchars($vtxt) . '</pre><p style="margin-top:1rem"><a style="color:#7aa2f7" href="?history=1&amp;t=' . urlencode($token) . '">← Torna alla cronologia</a> &nbsp; <a style="color:#7aa2f7" href="?t=' . urlencode($token) . '">Blocco note</a></p></body></html>';
+            exit;
+        }
+        http_response_code(404);
+        exit('Not Found');
+    }
+
     $rows = '';
     foreach ($snaps as $s) {
         $name = basename($s);
         $dt = date('d/m/Y H:i', filemtime($s));
         $size = max(1, (int)round(filesize($s) / 1024 * 10) / 10);
-        $rows .= '<li style="display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.5rem 0;border-bottom:1px solid #2c2e33"><span>' . htmlspecialchars($dt) . ' <small style="color:#8a8f98">(' . $size . ' KB)</small></span><form method="post" action="" style="margin:0"><input type="hidden" name="restore" value="' . htmlspecialchars($name) . '"><button style="padding:.3rem .8rem;font-size:.85rem" onclick="return confirm(\'Ripristinare questa copia? Lo stato attuale verrà comunque salvato come nuova copia.\')">Ripristina</button></form></li>';
+        $viewUrl = '?history=1&amp;t=' . urlencode($token) . '&amp;view=' . urlencode($name);
+        $rows .= '<li style="display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.5rem 0;border-bottom:1px solid #2c2e33"><span><a style="color:#e6e6e6;text-decoration:none" href="' . htmlspecialchars($viewUrl) . '">' . htmlspecialchars($dt) . '</a> <small style="color:#8a8f98">(' . $size . ' KB)</small></span><span style="display:flex;gap:.5rem;align-items:center"><a style="color:#7aa2f7;font-size:.85rem;text-decoration:none" href="' . htmlspecialchars($viewUrl) . '">vedi</a><form method="post" action="" style="margin:0"><input type="hidden" name="restore" value="' . htmlspecialchars($name) . '"><button style="padding:.3rem .8rem;font-size:.85rem" onclick="return confirm(\'Ripristinare questa copia? Lo stato attuale verrà comunque salvato come nuova copia.\')">Ripristina</button></form></span></li>';
     }
     if ($rows === '') $rows = '<li style="padding:.5rem 0;list-style:none">Nessuna copia ancora. La prima viene creata entro 5 ore dal primo salvataggio.</li>';
 
