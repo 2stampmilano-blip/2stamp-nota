@@ -286,7 +286,7 @@ if (isset($_GET['history'])) {
         $name = basename($s);
         $dt = date('d/m/Y H:i', filemtime($s));
         $size = max(1, (int)round(filesize($s) / 1024 * 10) / 10);
-        $viewUrl = '?history=1&amp;t=' . urlencode($token) . '&amp;view=' . urlencode($name);
+        $viewUrl = '?history=1&t=' . urlencode($token) . '&view=' . urlencode($name);
         $rows .= '<li style="display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.5rem 0;border-bottom:1px solid #2c2e33"><span><a style="color:#e6e6e6;text-decoration:none" href="' . htmlspecialchars($viewUrl) . '">' . htmlspecialchars($dt) . '</a> <small style="color:#8a8f98">(' . $size . ' KB)</small></span><span style="display:flex;gap:.5rem;align-items:center"><a style="color:#7aa2f7;font-size:.85rem;text-decoration:none" href="' . htmlspecialchars($viewUrl) . '">vedi</a><form method="post" action="" style="margin:0"><input type="hidden" name="restore" value="' . htmlspecialchars($name) . '"><button style="padding:.3rem .8rem;font-size:.85rem" onclick="return confirm(\'Ripristinare questa copia? Lo stato attuale verrà comunque salvato come nuova copia.\')">Ripristina</button></form></span></li>';
     }
     if ($rows === '') $rows = '<li style="padding:.5rem 0;list-style:none">Nessuna copia ancora. La prima viene creata entro 5 ore dal primo salvataggio.</li>';
