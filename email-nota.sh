@@ -25,9 +25,9 @@ trap 'rm -f "$TMP"' EXIT
   cat "$NOTE"
 } > "$TMP"
 
-curl -sS --max-time 60 --url 'smtps://smtp.gmail.com:465' \
+curl -sS --max-time 60 --url 'smtp://smtp.gmail.com:587' --ssl-reqd \
      --netrc-file "$NETRC" \
      --mail-from "$FROM" --mail-rcpt "$TO" \
-     -T "$TMP"
+     -T "$TMP" < /dev/null
 
 echo "Email inviata a $TO"
